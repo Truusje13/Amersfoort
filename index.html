@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Een middag Amersfoort</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      background: #f0ebe3;
+      color: #1a1a1a;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* HEADER */
+    .header {
+      background: #c94870;
+      color: white;
+      padding: 28px 24px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      right: -30px;
+      top: -30px;
+      width: 180px;
+      height: 180px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 50%;
+    }
+    .header-date {
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #f5c0d0;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      font-size: 34px;
+      font-weight: bold;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    .header-sub {
+      font-size: 15px;
+      color: #f5c0d0;
+      font-style: italic;
+      margin-bottom: 18px;
+    }
+    .tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fce0e8;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* MAP */
+    #map {
+      width: 100%;
+      height: 240px;
+      border-bottom: 3px solid #c94870;
+    }
+
+    /* TIMELINE */
+    .timeline {
+      padding: 0 0 16px;
+    }
+
+    .stop {
+      display: grid;
+      grid-template-columns: 60px 24px 1fr;
+      position: relative;
+    }
+
+    .stop-time {
+      text-align: right;
+      padding-top: 20px;
+      padding-right: 12px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      color: #888;
+      font-weight: 600;
+    }
+
+    .stop-line {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stop-line .line {
+      width: 2px;
+      background: #c8c0b4;
+      flex: 1;
+    }
+
+    .stop-line .line.top { min-height: 20px; }
+    .stop-line .line.bottom { min-height: 20px; }
+
+    .stop-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #c94870;
+      background: #f0ebe3;
+      flex-shrink: 0;
+      margin: 4px 0;
+      transition: transform 0.15s;
+    }
+
+    .stop-dot.filled {
+      background: #c94870;
+    }
+
+    .stop-content {
+      padding: 16px 20px 16px 12px;
+      border-bottom: 1px solid #e0d8ce;
+    }
+
+    .stop:last-child .stop-content {
+      border-bottom: none;
+    }
+
+    .stop-icon {
+      font-size: 20px;
+      margin-bottom: 4px;
+      line-height: 1;
+    }
+
+    .stop-name {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1a1a1a;
+      margin-bottom: 3px;
+    }
+
+    .stop-name a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .stop-name a:hover {
+      text-decoration: underline;
+      color: #c94870;
+    }
+
+    .stop-category {
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #c94870;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .stop-desc {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #3a3a3a;
+    }
+
+    .tip-box {
+      margin-top: 10px;
+      background: #fce8ef;
+      border-left: 3px solid #c94870;
+      padding: 10px 12px;
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+    }
+
+    .tip-box .tip-label {
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #a83060;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tip-box .tip-label .toggle-icon {
+      font-size: 14px;
+      font-weight: normal;
+      transition: transform 0.2s;
+    }
+
+    .tip-box .tip-text {
+      font-size: 13px;
+      font-style: italic;
+      color: #7a2040;
+      line-height: 1.5;
+    }
+
+    .tip-box.collapsed .tip-text {
+      display: none;
+    }
+
+    .tip-box.collapsed .toggle-icon {
+      transform: rotate(0deg);
+    }
+
+    .tip-box:not(.collapsed) .toggle-icon {
+      transform: rotate(180deg);
+    }
+
+    .weetje-box {
+      margin-top: 10px;
+      background: #f5f0e8;
+      border-left: 3px solid #b8a87a;
+      padding: 10px 12px;
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+    }
+
+    .weetje-box .tip-label {
+      color: #8a6a3a;
+    }
+    .weetje-box .tip-label .toggle-icon {
+      font-weight: normal;
+    }
+    .weetje-box .tip-text {
+      color: #5a4a2a;
+    }
+
+    /* FOOTER */
+    .footer {
+      background: #c94870;
+      color: #f5c0d0;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    .footer .bye {
+      color: white;
+      font-weight: 600;
+    }
+
+    /* Leaflet popup styling */
+    .leaflet-popup-content {
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+    }
+    .popup-time {
+      color: #c94870;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .popup-name {
+      font-weight: bold;
+      font-size: 14px;
+      margin: 3px 0;
+    }
+    .popup-link {
+      color: #c94870;
+      text-decoration: none;
+      font-size: 12px;
+      border-bottom: 1px solid #c94870;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-date">Zondag 29 maart 2026</div>
+    <h1>Een middag<br>Amersfoort</h1>
+    <div class="header-sub">van 12:00 tot 18:00</div>
+    <div class="tags">
+      <span class="tag">🚶 Alles op loopafstand</span>
+      <span class="tag">🏛️ Museumkaart</span>
+      <span class="tag">🌤️ ~10°C</span>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <div class="timeline">
+
+    <!-- Stop 1 -->
+    <div class="stop">
+      <div class="stop-time">12:00</div>
+      <div class="stop-line">
+        <div class="line top" style="background:transparent"></div>
+        <div class="stop-dot"></div>
+        <div class="line bottom"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">🚂</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Station+Amersfoort" target="_blank">Station Amersfoort</a>
+        </div>
+        <div class="stop-category">Aankomst · ~10 min lopen naar centrum</div>
+        <div class="stop-desc">Vanaf het station loop je in ongeveer tien minuten door de binnenstad naar de Groenmarkt.</div>
+      </div>
+    </div>
+
+    <!-- Stop 2 -->
+    <div class="stop">
+      <div class="stop-time">12:15</div>
+      <div class="stop-line">
+        <div class="line top"></div>
+        <div class="stop-dot filled"></div>
+        <div class="line bottom"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">🍽️</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Dikke+Dirck+Amersfoort" target="_blank">Dikke Dirck</a>
+        </div>
+        <div class="stop-category">Lunch</div>
+        <div class="stop-desc">Klassiek Amersfoortseetcafé op de Groenmarkt, midden in de historische binnenstad. Een mooie start van de dag.</div>
+      </div>
+    </div>
+
+    <!-- Stop 3 -->
+    <div class="stop">
+      <div class="stop-time">13:15</div>
+      <div class="stop-line">
+        <div class="line top"></div>
+        <div class="stop-dot"></div>
+        <div class="line bottom"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">🏰</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Muurhuizen+Amersfoort" target="_blank">Muurhuizen & OLV-toren</a>
+        </div>
+        <div class="stop-category">Stadswandeling</div>
+        <div class="stop-desc">Huizen ingebouwd in de middeleeuwse stadsmuur — uniek in Nederland. Loop daarna langs de vrijstaande Onze-Lieve-Vrouwetoren.</div>
+      </div>
+    </div>
+
+    <!-- Stop 4 -->
+    <div class="stop">
+      <div class="stop-time">14:00</div>
+      <div class="stop-line">
+        <div class="line top"></div>
+        <div class="stop-dot filled"></div>
+        <div class="line bottom"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">🏛️</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Museum+Flehite+Amersfoort" target="_blank">Museum Flehite</a>
+        </div>
+        <div class="stop-category">Museum · Gratis met Museumkaart</div>
+        <div class="stop-desc">Het historische museum van Amersfoort. Open tot 17:00.</div>
+        <div class="tip-box collapsed" onclick="toggleTip(this)">
+          <div class="tip-label">
+            <span>💡 Tip</span>
+            <span class="toggle-icon">▼</span>
+          </div>
+          <div class="tip-text">Zoek het miniatuurmodel van de middeleeuwse stad — je herkent de straten die je net doorliep!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stop 5 -->
+    <div class="stop">
+      <div class="stop-time">15:30</div>
+      <div class="stop-line">
+        <div class="line top"></div>
+        <div class="stop-dot"></div>
+        <div class="line bottom"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">☕</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Coffee+Corazon+Amersfoort" target="_blank">Coffee Corazon</a>
+        </div>
+        <div class="stop-category">Koffie & Taart</div>
+        <div class="stop-desc">Eigenzinnig koffiehuis met een eigen theebaar, versgebakken taart en een open bibliotheek van duizenden boeken.</div>
+      </div>
+    </div>
+
+    <!-- Stop 6 -->
+    <div class="stop">
+      <div class="stop-time">16:30</div>
+      <div class="stop-line">
+        <div class="line top"></div>
+        <div class="stop-dot"></div>
+        <div class="line bottom"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">⚓</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Koppelpoort+Amersfoort" target="_blank">Koppelpoort</a>
+        </div>
+        <div class="stop-category">Wandeling langs de Eem</div>
+        <div class="stop-desc">De enige gecombineerde land-waterpoort van Nederland, uit 1425. Bezoek via de Eemkade voor het mooiste uitzicht.</div>
+        <div class="weetje-box collapsed" onclick="toggleTip(this)">
+          <div class="tip-label">
+            <span>💬 Weetje</span>
+            <span class="toggle-icon">▼</span>
+          </div>
+          <div class="tip-text">Het woord 'raddraaier' stamt van hier — dronkaards moesten als straf in de raderen van het waterpoortmechanisme lopen.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stop 7 -->
+    <div class="stop">
+      <div class="stop-time">16:50</div>
+      <div class="stop-line">
+        <div class="line top"></div>
+        <div class="stop-dot filled"></div>
+        <div class="line bottom" style="background:transparent"></div>
+      </div>
+      <div class="stop-content">
+        <div class="stop-icon">🍸</div>
+        <div class="stop-name">
+          <a href="https://maps.google.com/?q=Dolle+Diva+Amersfoort" target="_blank">Dolle Diva</a>
+        </div>
+        <div class="stop-category">Cocktails</div>
+        <div class="stop-desc">Sfeervol restaurant op de Groenmarkt met opvallend interieur en uitstekende cocktails. Espresso martini wordt aangeraden. Open tot 22:00.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <span>Vertrek richting station ~17:45</span>
+    <span class="bye">Fijne dag! 🌿</span>
+  </div>
+
+  <script>
+    // Toggle tip/weetje boxes
+    function toggleTip(el) {
+      el.classList.toggle('collapsed');
+    }
+
+    // Map
+    const stops = [
+      { name: "Station Amersfoort", time: "12:00", cat: "Aankomst", latlng: [52.1532, 5.3747], maps: "Station+Amersfoort" },
+      { name: "Dikke Dirck", time: "12:15", cat: "Lunch", latlng: [52.1560, 5.3832], maps: "Dikke+Dirck+Amersfoort" },
+      { name: "Muurhuizen & OLV-toren", time: "13:15", cat: "Stadswandeling", latlng: [52.1574, 5.3849], maps: "Muurhuizen+Amersfoort" },
+      { name: "Museum Flehite", time: "14:00", cat: "Museum", latlng: [52.1577, 5.3836], maps: "Museum+Flehite+Amersfoort" },
+      { name: "Coffee Corazon", time: "15:30", cat: "Koffie & Taart", latlng: [52.1558, 5.3828], maps: "Coffee+Corazon+Amersfoort" },
+      { name: "Koppelpoort", time: "16:30", cat: "Wandeling", latlng: [52.1587, 5.3808], maps: "Koppelpoort+Amersfoort" },
+      { name: "Dolle Diva", time: "16:50", cat: "Cocktails", latlng: [52.1562, 5.3835], maps: "Dolle+Diva+Amersfoort" },
+    ];
+
+    const map = L.map('map', { zoomControl: true, scrollWheelZoom: false });
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Route line
+    const latlngs = stops.map(s => s.latlng);
+    L.polyline(latlngs, { color: '#c94870', weight: 2.5, dashArray: '6, 6', opacity: 0.7 }).addTo(map);
+
+    // Custom marker icon
+    function makeIcon(number) {
+      return L.divIcon({
+        className: '',
+        html: `<div style="
+          background: #c94870;
+          color: white;
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: Arial, sans-serif;
+          font-size: 11px;
+          font-weight: bold;
+          border: 2px solid white;
+          box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        ">${number}</div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+        popupAnchor: [0, -16]
+      });
+    }
+
+    stops.forEach((stop, i) => {
+      const marker = L.marker(stop.latlng, { icon: makeIcon(i + 1) }).addTo(map);
+      marker.bindPopup(`
+        <div class="popup-time">${stop.time} · ${stop.cat}</div>
+        <div class="popup-name">${stop.name}</div>
+        <a class="popup-link" href="https://maps.google.com/?q=${stop.maps}" target="_blank">Bekijk op Google Maps →</a>
+      `);
+    });
+
+    // Fit map to all stops
+    map.fitBounds(L.latLngBounds(latlngs).pad(0.18));
+  </script>
+
+</body>
+</html>
